@@ -1,7 +1,5 @@
 const input = await Bun.file('./input.txt').text()
 
-const pattern = 'roygbv'
-
 const dict = {
     r: 0,
     o: 1,
