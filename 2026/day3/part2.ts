@@ -1,4 +1,5 @@
 const input = await Bun.file('./input.txt').text()
+const t0 = performance.now()
 
 
 const sqrt = Math.sqrt
@@ -36,4 +37,4 @@ for (const tree of trees) {
 }
 
 
-console.log(Bun.nanoseconds() / 1000000 + ' ms')
+console.log((performance.now() - t0).toFixed(3) + ' ms')

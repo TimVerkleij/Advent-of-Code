@@ -1,5 +1,6 @@
 const input = await Bun.file('./input.txt').text()
 const map = input.split('\n').map(x => x.split(''))
+const t0 = performance.now()
 
 const width = map[0].length
 const height = map.length
@@ -21,4 +22,5 @@ for (let y = 0; y < height; y++) {
     }
 }
 
+console.log((performance.now() - t0).toFixed(3) + ' ms')
 console.log(squares)
