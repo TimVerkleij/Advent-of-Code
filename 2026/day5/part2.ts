@@ -31,10 +31,8 @@ const pressButton = (button: string, currentValue: string) => {
 }
 
 const explore = (currentValue: string, depth = 0) => {
-    // console.log(currentValue, depth)
     for (const button of buttons) {
         const newValue = pressButton(button, currentValue)
-        // console.log(`Pressed: ${button}, new value: ${newValue}`)
         if (newValue.length > 4 || set.has(newValue))
             continue
 
@@ -44,23 +42,6 @@ const explore = (currentValue: string, depth = 0) => {
 }
 
 explore("0")
-// let pointers = parseInt("1000", buttons.length)
-
-// while (pointers < parseInt("2000", buttons.length)) {
-//     for (let buttonCount = 1; buttonCount <= 3; buttonCount++) {
-//         // console.log(`${buttonCount} buttons`)
-//         for (let i = 0; i < buttonCount; i++) {
-//             const indexOfButtonToPress = +pointers.toString(buttons.length).split('')[i + 1]
-//             if (!buttons[indexOfButtonToPress])
-//                 console.log(buttons, indexOfButtonToPress)
-//             pressButton(buttons[indexOfButtonToPress])
-//             // console.log(`pressed button ${buttons[indexOfButtonToPress]}, new value: ${displayedValue}`)
-//             set.add(displayedValue)
-//         }
-//         displayedValue = "0"
-//     }
-//     pointers++
-// }
 
 let sum = 0
 set.forEach((x: any) => sum += +x)
