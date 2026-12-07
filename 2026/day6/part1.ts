@@ -1,11 +1,11 @@
 let input = await Bun.file('./input.txt').text()
-input = `7-8
-6-9,8
-1-4,6
-5-7,6,2
-9-2,4
-3-1
-8-3`
+// input = `7-8
+// 6-9,8
+// 1-4,6
+// 5-7,6,2
+// 9-2,4
+// 3-1
+// 8-3`
 
 const t0 = performance.now()
 
@@ -43,9 +43,9 @@ for (const [id, connectedLights] of Object.entries(connections)) {
         edgeIds.push(id)
 }
 
-console.log(cornerIds)
+// console.log(cornerIds)
 
-const shortestPath = (start: number, target: number): number[] => {
+const shortestPath = (start: number, target: number, stickToTheEdges = false): number[] => {
     const origin = new Map<number, number | null>([[start, null]])
     const queue = [start]
     let head = 0
@@ -63,6 +63,9 @@ const shortestPath = (start: number, target: number): number[] => {
 
         for (const next of connections[current]) {
             if (!origin.has(next)) {
+                if (stickToTheEdges && connections[next].length > 3)
+                    continue
+
                 queue.push(next)
                 origin.set(next, current)
             }
@@ -73,10 +76,8 @@ const shortestPath = (start: number, target: number): number[] => {
     return []
 }
 
-console.log(shortestPath(4, 7))
-console.log(shortestPath(2, 3))
 
-// console.log(explore(4, 3))
-// console.log(connections)
+
+// console.log(shortestPath(64, 1127).length)
 
 console.log((performance.now() - t0).toFixed(3) + ' ms')
