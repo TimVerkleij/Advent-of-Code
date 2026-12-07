@@ -43,8 +43,6 @@ for (const [id, connectedLights] of Object.entries(connections)) {
         edgeIds.push(id)
 }
 
-// console.log(cornerIds)
-
 const shortestPath = (start: number, target: number, stickToTheEdges = false): number[] => {
     const origin = new Map<number, number | null>([[start, null]])
     const queue = [start]
@@ -76,8 +74,22 @@ const shortestPath = (start: number, target: number, stickToTheEdges = false): n
     return []
 }
 
+const sideLength = edgeIds.length / 4 + 2
+let [firstCorner, secondCorner, thirdCorner, fourthCorner] = cornerIds
 
+let cornerToCornerPath = shortestPath(+firstCorner, +secondCorner)
+if (cornerToCornerPath.length > sideLength) {
+    secondCorner = cornerIds[2]
+    thirdCorner = cornerIds[1]
+    cornerToCornerPath = shortestPath(+firstCorner, +secondCorner)
+}
 
-// console.log(shortestPath(64, 1127).length)
+const sideTwo = shortestPath(+thirdCorner, +fourthCorner)
+
+const middleOfSideOne = cornerToCornerPath[Math.floor(cornerToCornerPath.length / 2)]
+const middleOfSideTwo = sideTwo[Math.floor(sideTwo.length / 2)]
+
+const middleLine = shortestPath(middleOfSideOne, middleOfSideTwo)
 
 console.log((performance.now() - t0).toFixed(3) + ' ms')
+console.log(middleLine[Math.floor(middleLine.length / 2)])
