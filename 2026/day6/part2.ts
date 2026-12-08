@@ -78,55 +78,101 @@ const shortestPath = (start: number, target: number, stickToTheEdges = false): n
 // The light with ID 2 goes at coordinates 29,59.
 // The light with ID 3 goes at coordinates 56,35.
 
+// console.log({ x: 47 - 29, y: 59 - 30 })
+// console.log(shortestPath(1, 2).length)
+
+const getCandidatesPerAnchor = (anchorId: number, anchorCords: { x: number, y: number }, targetId: number) => {
+    const anchor = { id: anchorId, cords: anchorCords, distance: shortestPath(anchorId, targetId).length - 1 }
+
+    const { x: ax, y: ay } = anchor.cords
+    const d = anchor.distance
+    const candidates: [number, number][] = []
+    for (let i = 0; i < d; i++) {
+        candidates.push([ax - d + i, ay + i])   // left -> top
+        candidates.push([ax + i, ay + d - i])   // top -> right
+        candidates.push([ax + d - i, ay - i])   // right -> bottom
+        candidates.push([ax - i, ay - d + i])   // bottom -> left
+    }
+    return candidates
+}
+
+
 const distances = []
-distances.push({ id: 1, cords: { x: 47, y: 30 }, distance: shortestPath(+1, 2026).length })
-distances.push({ id: 2, cords: { x: 29, y: 59 }, distance: shortestPath(+2, 2026).length })
-distances.push({ id: 3, cords: { x: 56, y: 35 }, distance: shortestPath(+3, 2026).length })
+distances.push({ id: 1, cords: { x: 47, y: 30 }, distance: shortestPath(1, 2026).length - 1 })
+distances.push({ id: 2, cords: { x: 29, y: 59 }, distance: shortestPath(2, 2026).length - 1 })
+distances.push({ id: 3, cords: { x: 56, y: 35 }, distance: shortestPath(3, 2026).length - 1 })
 
 distances.sort((a, b) => a.distance - b.distance)
+const closestAnchor = distances[0]
+const candidates = getCandidatesPerAnchor(closestAnchor.id, closestAnchor.cords, 2026)
 
-console.log(distances)
+const secondAnchor = distances[1]
+const thirdAnchor = distances[2]
+const possibleCandidates = candidates.filter(x => Math.abs(x[0] - secondAnchor.cords.x) + Math.abs(x[1] - secondAnchor.cords.y) === secondAnchor.distance).filter(x => Math.abs(x[0] - thirdAnchor.cords.x) + Math.abs(x[1] - thirdAnchor.cords.y) === thirdAnchor.distance)
 
-//calculate all candidates for the anchor point with the smallest distance to the target
-const currentAnchor = distances[0]
-const minValue = -currentAnchor.distance
-const maxValue = currentAnchor.distance
-let currentXOffset = minValue
-let currentYOffset = 0
-const candidates: [number, number][] = []
-while (Math.abs(currentXOffset) + Math.abs(currentYOffset) === currentAnchor.distance) {
-    candidates.push([currentAnchor.cords.x + currentXOffset, currentAnchor.cords.y + currentYOffset])
-    currentXOffset++
-    currentYOffset++
-}
+// console.log(possibleCandidates)
+
+// Need a 4th anchor point. choosing top left (0,0) since we know all corners
+
+// distance from the corner
+//1 - 47,30 -> 77
+//2 - 29,59 -> 88
+//3 - 56,35 -> 91
 
 
-currentXOffset = 0
-currentYOffset = minValue
-while (Math.abs(currentXOffset) + Math.abs(currentYOffset) === currentAnchor.distance) {
-    candidates.push([currentAnchor.cords.x + currentXOffset, currentAnchor.cords.y + currentYOffset])
-    currentXOffset++
-    currentYOffset++
-}
+//grid
+// ........................................................
+// ........................................................
+// ........................................................
+// ........................................................
+// ........................................................
+// ........................................................
+// ...........................................1............
+// ........................................................
+// ........................................................
+// ........................................................
+// ........................................................
+// ...................................................3....
+// ........................................................
+// ........................................................
+// ........................................................
+// ........................................................
+// ........................................................
+// ........................................................
+// ........................................................
+// ........................2...............................
+// ........................................................
+// ........................................................
+// ........................................................
+// ........................................................
 
-currentXOffset = maxValue
-currentYOffset = 0
-while (Math.abs(currentXOffset) + Math.abs(currentYOffset) === currentAnchor.distance) {
-    candidates.push([currentAnchor.cords.x + currentXOffset, currentAnchor.cords.y + currentYOffset])
-    currentXOffset--
-    currentYOffset++
-}
+const distancesFromCornerToAnchorpoints = cornerIds.map(x => {
+    return {
+        distanceToAnchors: [
+            { distance: shortestPath(1, +x).length - 1, id: 1 },
+            { distance: shortestPath(2, +x).length - 1, id: 2 },
+            { distance: shortestPath(3, +x).length - 1, id: 3 },
+        ],
+        id: x
+    }
+})
 
-currentXOffset = 0
-currentYOffset = maxValue
-while (Math.abs(currentXOffset) + Math.abs(currentYOffset) === currentAnchor.distance) {
-    candidates.push([currentAnchor.cords.x + currentXOffset, currentAnchor.cords.y + currentYOffset])
-    currentXOffset++
-    currentYOffset--
-}
 
-const secondAnchor = distances[2]
-console.log(candidates.filter(x => x[0] + x[1] === secondAnchor.cords.x + secondAnchor.cords.y))
+const distances2 = []
+distances2.push({ id: 1, cords: { x: 47, y: 30 }, distance: shortestPath(1, 2026).length - 1 })
+distances2.push({ id: 2, cords: { x: 29, y: 59 }, distance: shortestPath(2, 2026).length - 1 })
+distances2.push({ id: 3, cords: { x: 56, y: 35 }, distance: shortestPath(3, 2026).length - 1 })
 
+distances2.sort((a, b) => a.distance - b.distance)
+const closestCorner = distances2[0]
+const candidates2 = getCandidatesPerAnchor(closestCorner.id, closestCorner.cords, +cornerIds[0])
+
+const secondAnchor2 = distances2[1]
+const thirdAnchor2 = distances2[2]
+
+// const possibleCandidates2 = candidates2.filter(x => Math.abs(x[0] - secondAnchor2.cords.x) + Math.abs(x[1] - secondAnchor2.cords.y) === secondAnchor2.distance).filter(x => Math.abs(x[0] - thirdAnchor2.cords.x) + Math.abs(x[1] - thirdAnchor2.cords.y) === thirdAnchor2.distance)
+console.log(candidates2)
+// console.log(possibleCandidates2)
+// console.log(JSON.stringify(distancesFromCornerToAnchorpoints))
 
 console.log((performance.now() - t0).toFixed(3) + ' ms')
