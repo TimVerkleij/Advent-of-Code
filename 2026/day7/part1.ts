@@ -57,11 +57,11 @@ class RelativeLocation extends BaseLocation {
 
 const map = new Map<string, ExactLocation | BetweenLocation | RelativeLocation>()
 
-const instructions = input.split('\n').map(line => {
+input.split('\n').map(line => {
     const [location, _, ...parts] = line.split(' ')
     if (parts.includes('between')) {
         const [, locationA, , locationB] = parts
-        map.set(location, new BetweenLocation(parts[1], parts[3]))
+        map.set(location, new BetweenLocation(locationA, locationB))
     } else if (parts.includes('at')) {
         const [, cords] = parts
         const [x, y] = cords.split(',')
@@ -75,18 +75,23 @@ const instructions = input.split('\n').map(line => {
 
 const explore = (current: string): { x: number, y: number } => {
     const instruction = map.get(current)
-    if (instruction instanceof ExactLocation) {
-        return { x: instruction.x!, y: instruction.y! }
-    } else if (instruction instanceof RelativeLocation) {
+
+    if (!instruction) {
+        return { x: 0, y: 0 }
+    }
+
+    if (instruction instanceof RelativeLocation) {
         const cords = explore(instruction.locationB)
-        return { x: cords.x + instruction.xOffset, y: cords.y + instruction.yOffset }
+        instruction.x = cords.x + instruction.xOffset
+        instruction.y = cords.y + instruction.yOffset
     } else if (instruction instanceof BetweenLocation) {
         const cordsA = explore(instruction?.locationA)
         const cordsB = explore(instruction?.locationB)
-        return { x: (cordsA.x + cordsB.x) / 2, y: (cordsA.y + cordsB.y) / 2 }
+        instruction.x = (cordsA.x + cordsB.x) / 2
+        instruction.y = (cordsA.y + cordsB.y) / 2
     }
 
-    return { x: 0, y: 0 }
+    return { x: instruction.x!, y: instruction.y! }
 }
 
 const answer = explore('SHOVEL')
