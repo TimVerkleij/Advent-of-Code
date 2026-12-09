@@ -1,64 +1,96 @@
 let input = await Bun.file('./input.txt').text()
-input = `A is at 10606,13707
-B is +17,-161 from A
-C is -91,+60 from D
-E is at 10379,13888
-G is +0,-0 from H
-SHOVEL is between F and C
-F is at 9960,13817
-D is between E and B`
+// input = `A is at 10606,13707
+// B is +17,-161 from A
+// C is -91,+60 from D
+// E is at 10379,13888
+// G is +0,-0 from H
+// SHOVEL is between F and C
+// F is at 9960,13817
+// D is between E and B`
 
 const t0 = performance.now()
+
+abstract class BaseLocation {
+    type!: string
+    x?: number
+    y?: number
+
+    constructor(x?: number, y?: number) {
+        this.x = x
+        this.y = y
+    }
+}
+class ExactLocation extends BaseLocation {
+    type = 'exact'
+
+    constructor(x: number, y: number) {
+        super(x, y)
+    }
+}
+
+class BetweenLocation extends BaseLocation {
+    type = 'between'
+    locationA: string
+    locationB: string
+
+    constructor(locationA: string, locationB: string) {
+        super()
+        this.locationA = locationA
+        this.locationB = locationB
+    }
+}
+
+class RelativeLocation extends BaseLocation {
+    type = 'relative'
+    locationB: string
+    xOffset: number
+    yOffset: number
+
+    constructor(locationB: string, xOffset: number, yOffset: number) {
+        super()
+        this.locationB = locationB
+        this.xOffset = xOffset
+        this.yOffset = yOffset
+    }
+}
+
 
 const map = new Map<string, ExactLocation | BetweenLocation | RelativeLocation>()
 
 const instructions = input.split('\n').map(line => {
     const [location, _, ...parts] = line.split(' ')
     if (parts.includes('between')) {
-
+        const [, locationA, , locationB] = parts
+        map.set(location, new BetweenLocation(parts[1], parts[3]))
+    } else if (parts.includes('at')) {
+        const [, cords] = parts
+        const [x, y] = cords.split(',')
+        map.set(location, new ExactLocation(+x, +y))
+    } else {
+        const [cords, , locationB] = parts
+        const [x, y] = cords.split(',')
+        map.set(location, new RelativeLocation(locationB, +x, +y))
     }
 })
 
+const explore = (current: string): { x: number, y: number } => {
+    const instruction = map.get(current)
+    if (instruction instanceof ExactLocation) {
+        return { x: instruction.x!, y: instruction.y! }
+    } else if (instruction instanceof RelativeLocation) {
+        const cords = explore(instruction.locationB)
+        return { x: cords.x + instruction.xOffset, y: cords.y + instruction.yOffset }
+    } else if (instruction instanceof BetweenLocation) {
+        const cordsA = explore(instruction?.locationA)
+        const cordsB = explore(instruction?.locationB)
+        return { x: (cordsA.x + cordsB.x) / 2, y: (cordsA.y + cordsB.y) / 2 }
+    }
+
+    return { x: 0, y: 0 }
+}
+
+const answer = explore('SHOVEL')
+
 console.log((performance.now() - t0).toFixed(3) + ' ms')
+console.log(answer)
 
-
-class ExactLocation {
-    type = 'exact'
-    location: string
-    x: number
-    y: number
-
-    constructor(location: string, x: number, y: number) {
-        this.location = location
-        this.x = x
-        this.y = y
-    }
-}
-
-class BetweenLocation {
-    type = 'between'
-    location: string
-    locationA: string
-    locationB: string
-
-    constructor(location: string, locationA: string, locationB: string) {
-        this.location = location
-        this.locationA = locationA
-        this.locationB = locationB
-    }
-}
-
-class RelativeLocation {
-    type = 'relative'
-    location: string
-    locationB: string
-    xOffset: number
-    yOffset: number
-
-    constructor(location: string, locationB: string, xOffset: number, yOffset: number) {
-        this.location = location
-        this.locationB = locationB
-        this.xOffset = xOffset
-        this.yOffset = yOffset
-    }
-}
