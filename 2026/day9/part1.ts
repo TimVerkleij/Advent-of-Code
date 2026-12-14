@@ -42,6 +42,8 @@ const tileCodes = {
     [up + left]: 'J',
 }
 
+const tileCodesKeys = Object.keys(tileCodes)
+
 // 11000000 up
 // 00110000 down
 // 00001100 left
@@ -49,7 +51,7 @@ const tileCodes = {
 
 // 0: cannot connect
 // 1: could connect
-// 2: must connect
+// 1.5: must connect
 const canConnect = (cell: string | undefined, direction: 'up' | 'down' | 'left' | 'right') => {
     if (!cell || cell === '#')
         return 0
@@ -57,7 +59,7 @@ const canConnect = (cell: string | undefined, direction: 'up' | 'down' | 'left' 
     if (cell === '.')
         return 1
 
-    return tiles[direction].includes(cell) ? 2 : 0
+    return tiles[direction].includes(cell) ? 1.5 : 0
 }
 
 const exploreSurroundingCells = (x: number, y: number) => {
@@ -92,7 +94,33 @@ const exploreSurroundingCells = (x: number, y: number) => {
 // 10101000 (up, down, left) => 10101000 | 10001000 => 10101000 X
 
 
-const determineCorrectTile = (up: number, down: number, left: number, right: number) => {
+const determineCorrectTile = (connectionsCode: number) => {
+    for (const tileCodeKey of tileCodesKeys) {
+        if (tileCodes[+tileCodeKey & connectionsCode]) {
+            return tileCodes[+tileCodeKey]
+        }
+    }
+
+    const mustUp = (up & connectionsCode) == up
+    const mustDown = (down & connectionsCode) == down
+    const mustLeft = (left & connectionsCode) == left
+    const mustRight = (right & connectionsCode) == right
+
+    const mustCount = +mustUp + +mustDown + +mustLeft + +mustRight
+
+    if (mustCount > 0) {
+        if (mustUp) {
+
+        } else if (mustDown) {
+
+        } else if (mustLeft) {
+
+        } else if (mustRight) {
+
+        }
+    }
+
+    const maybeMask = 0b01010101
     // return up ? down ? '|' : left ? 'J' : 'L' : down ? left ? '7' : 'F' : '-'
     // const directions = [up, down, left, right]
     // let amountOfMustConnects = 0
@@ -137,12 +165,13 @@ for (let y = 0; y < map.length; y++) {
 
         const { up, down, left, right } = exploreSurroundingCells(x, y)
 
+        const connectionsCode = 0b10000000 * up + 0b00100000 * down + 0b00001000 * left + 0b00000010 * right
         // const count = +up + +down + +left + +right
 
         // if (count !== 2)
         //     continue
 
-        map[y][x] = determineCorrectTile(up, down, left, right)
+        map[y][x] = determineCorrectTile(connectionsCode)
     }
 }
 
