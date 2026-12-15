@@ -1,25 +1,38 @@
 let input = await Bun.file('./input.txt').text()
-input = `..........
-.|.F..|...
-..|....-..
-...L.F-..J
-L...#...-.
-.....-...|
-..7#L..|..
-|.........
-..||..-.-.
-..........`
+// input = `..........
+// .|.F..|...
+// ..|....-..
+// ...L.F-..J
+// L...#...-.
+// .....-...|
+// ..7#L..|..
+// |.........
+// ..||..-.-.
+// ..........`
 
-input = `...#..
-......
-F...F.
-L..7..
-......
-...#..`
+// input = `...#..
+// ......
+// F...F.
+// L..7..
+// ......
+// ...#..`
 
 const t0 = performance.now()
+let totalTime = 0
+const printTimes = {
+    '|': 2,
+    '-': 3,
+    'F': 5,
+    '7': 7,
+    'L': 11,
+    'J': 13,
+}
+const map = input.split('\n').map((x, y) => x.split('').map((v, i) => {
+    if (v !== '.' && v !== '#')
+        totalTime += printTimes[v as '|' | '-' | 'F' | '7' | 'L' | 'J'] * (1 + y + i * 1000)
 
-const map = input.split('\n').map(x => x.split(''))
+    return v
+}))
 
 const tiles = {
     'up': ['L', 'J', '|'],
@@ -42,7 +55,7 @@ const tileCodes = {
     [up + left]: 'J',
 }
 
-const tileCodesKeys = Object.keys(tileCodes)
+const tileCodesKeys = Object.keys(tileCodes).map(x => +x)
 
 // 11000000 up
 // 00110000 down
@@ -95,12 +108,7 @@ const exploreSurroundingCells = (x: number, y: number) => {
 
 
 const determineCorrectTile = (connectionsCode: number) => {
-    for (const tileCodeKey of tileCodesKeys) {
-        if (tileCodes[+tileCodeKey & connectionsCode]) {
-            return tileCodes[+tileCodeKey]
-        }
-    }
-
+    // console.log('conn: ' + connectionsCode.toString(2).padStart(8, '0'))
     const mustUp = (up & connectionsCode) == up
     const mustDown = (down & connectionsCode) == down
     const mustLeft = (left & connectionsCode) == left
@@ -108,19 +116,48 @@ const determineCorrectTile = (connectionsCode: number) => {
 
     const mustCount = +mustUp + +mustDown + +mustLeft + +mustRight
 
-    if (mustCount > 0) {
-        if (mustUp) {
-
-        } else if (mustDown) {
-
-        } else if (mustLeft) {
-
-        } else if (mustRight) {
-
+    if (mustCount == 2) {
+        for (const tileCodeKey of tileCodesKeys) {
+            if (tileCodes[tileCodeKey & connectionsCode]) {
+                return tileCodes[tileCodeKey]
+            }
         }
     }
 
     const maybeMask = 0b01010101
+    // console.log('mask: ' + maybeMask.toString(2).padStart(8, '0'))
+    // filter with maybeMask to only allow directions that do not have the maybe bit turned on
+    // if initial code was 0b11101011
+    // result will be      0b00101000
+    const exclusivelyMaybe = (connectionsCode & 0b10101010) & ((0b01010101 ^ connectionsCode) << 1)
+
+    // const exclusivelyMaybe = ((maybeMask ^ connectionsCode) << 1) & 0b10101010
+    // console.log(`maybe ${(maybeMask ^ connectionsCode).toString(2).padStart(8, '0')}`)
+    // console.log(`bitsh ${((maybeMask ^ connectionsCode) << 1).toString(2).padStart(8, '0')}`)
+    // console.log(`filtr ${(((maybeMask ^ connectionsCode) << 1) & 0b10101010).toString(2).padStart(8, '0')}`)
+    const maybeUp = (up & exclusivelyMaybe) == up / 1.5
+    const maybeDown = (down & exclusivelyMaybe) == down / 1.5
+    const maybeLeft = (left & exclusivelyMaybe) == left / 1.5
+    const maybeRight = (right & exclusivelyMaybe) == right / 1.5
+
+    const maybeCount = +maybeUp + +maybeDown + +maybeLeft + +maybeRight
+
+    if (maybeCount + mustCount === 2) {
+        const totalMust = (+mustUp * up) + (+mustDown * down) + (+mustLeft * left) + (+mustRight * right)
+        const totalMaybe = (+maybeUp * up) + (+maybeDown * down) + (+maybeLeft * left) + (+maybeRight * right)
+
+        const key = totalMaybe + totalMust
+
+        for (const tileCodeKey of tileCodesKeys) {
+            if (tileCodes[tileCodeKey & key]) {
+                return tileCodes[tileCodeKey]
+            }
+        }
+    }
+
+    // if((maybeCount == 2 && mustCount == 0) || (maybeCount == 1 && mustCount == 1)) {
+
+    // }
     // return up ? down ? '|' : left ? 'J' : 'L' : down ? left ? '7' : 'F' : '-'
     // const directions = [up, down, left, right]
     // let amountOfMustConnects = 0
@@ -155,29 +192,50 @@ const determineCorrectTile = (connectionsCode: number) => {
     // }
 
 
-    return ''
 }
 
-for (let y = 0; y < map.length; y++) {
-    for (let x = 0; x < map[y].length; x++) {
-        if (map[y][x] !== '.')
-            continue
 
-        const { up, down, left, right } = exploreSurroundingCells(x, y)
+// | takes 2 microseconds to print.
+// - takes 3 microseconds to print.
+// F takes 5 microseconds to print.
+// 7 takes 7 microseconds to print.
+// L takes 11 microseconds to print.
+// J takes 13 microseconds to print.
 
-        const connectionsCode = 0b10000000 * up + 0b00100000 * down + 0b00001000 * left + 0b00000010 * right
-        // const count = +up + +down + +left + +right
 
-        // if (count !== 2)
-        //     continue
 
-        map[y][x] = determineCorrectTile(connectionsCode)
+let hasUpdated = true
+while (hasUpdated) {
+    hasUpdated = false
+    for (let y = 0; y < map.length; y++) {
+        for (let x = 0; x < map[y].length; x++) {
+            if (map[y][x] !== '.')
+                continue
+
+            const { up, down, left, right } = exploreSurroundingCells(x, y)
+
+            const connectionsCode = 0b10000000 * up + 0b00100000 * down + 0b00001000 * left + 0b00000010 * right
+            // const count = +up + +down + +left + +right
+
+            // if (count !== 2)
+            //     continue
+
+            const newTile = determineCorrectTile(connectionsCode)
+
+            if (newTile) {
+                map[y][x] = newTile
+                totalTime += printTimes[newTile as '|' | '-' | 'F' | '7' | 'L' | 'J'] * (1 + y + x * 1000)
+                hasUpdated = true
+            }
+        }
     }
 }
+
+const t1 = performance.now()
 
 for (const row of map) {
     console.log(row.join(''))
 }
 
-console.log((performance.now() - t0).toFixed(3) + ' ms')
-
+console.log((t1 - t0).toFixed(3) + ' ms')
+console.log(totalTime)
