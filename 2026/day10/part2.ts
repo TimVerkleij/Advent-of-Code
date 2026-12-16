@@ -117,4 +117,3 @@ for (let i = 0; i < regions.length; i++) {
 
 
 console.log((performance.now() - t0).toFixed(3) + ' ms')
-console.log(total)
