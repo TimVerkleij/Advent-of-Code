@@ -54,17 +54,6 @@ for (let i = 0; i < regions.length; i++) {
         )
 }
 
-
-// const regions = input.split('\n\n').map((region, n) => region.split('\n').map((row, y) => row.split('').map((cell, x) => {
-//     if (cell == '@') {
-//         robots.push({ x, y })
-//     } else if (cell == 'S') {
-//         shelters.push({ x, y })
-//     }
-
-//     return cell
-// })))
-
 const possibleDirections = (cords: cords) => {
     const region = regions[cords.n]
     const directions: cords[] = []
@@ -88,7 +77,6 @@ const shortestPath = (start: cords, target: cords): number => {
 
     while (head < queue.length) {
         const current = queue[head++]
-        // console.log(current, target)
         if (cordsToKey(current) === cordsToKey(target)) {
             const path = []
             for (let n = current; n !== null; n = origin.get(cordsToKey(n))!) {
@@ -98,7 +86,6 @@ const shortestPath = (start: cords, target: cords): number => {
         }
 
         const directions = possibleDirections(current)
-        // console.log(directions)
         for (const next of directions) {
             if (!origin.has(cordsToKey(next))) {
 
